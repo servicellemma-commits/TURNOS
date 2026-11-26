@@ -34,6 +34,7 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 // ocupado(fecha, hora) -> devuelve el turno (o true) si está tomado
 // Minutos entre pacientes de ese día: el propio del día o, si no tiene, el general
 export const pasoDe = (P, fecha) => { const h = (P.horarios || {})[parseKey(fecha).getDay()]; return (h && Number(h.dur)) || P.duracion || 20; };
+export const cerrada = (P, fecha, hora) => !!(P.cerrados && Array.isArray(P.cerrados[fecha]) && P.cerrados[fecha].includes(hora));
 export function slotsFor(P, fecha, ocupado, pasados) {
   const t = ahora(), d = parseKey(fecha), h = P.horarios[d.getDay()];
   if (!h || !h.on || bloqueoDe(P, fecha)) return [];
@@ -42,7 +43,8 @@ export function slotsFor(P, fecha, ocupado, pasados) {
   for (let m = toMin(h.desde); m + paso <= toMin(h.hasta); m += paso) {
     if (!pasados && fecha === t.HOY && m <= t.min) continue;
     const hora = fromMin(m);
-    out.push({ hora, t: ocupado(fecha, hora) || null });
+    const x = ocupado(fecha, hora) || null, c = !x && cerrada(P, fecha, hora);
+    out.push({ hora, t: x || (c ? { cerrado: true } : null), c });
   }
   return out;
 }

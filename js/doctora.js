@@ -1,12 +1,12 @@
 // App de la profesional
 import { configurado, auth, db, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
-  doc, setDoc, updateDoc, collection, query, where, onSnapshot, writeBatch, serverTimestamp, getDocs } from './fb.js?v=20261026k';
-import { ADMINS, PLATAFORMA } from './firebase-config.js?v=20261026k';
-import { abrirRecorte } from './recorte.js?v=20261026k';
-import { tituloDatos, TITULO_DATOS, obraLogo, reducirImagen, FRASE_DEFECTO, TAMANOS_FRASE, fraseSinRegistro, relojHtml, climaHtml, iniciarReloj, textoHorarios, textos, TIPOS, ESPECIALIDADES, esc, soloNum, nombreCorto, ocupadoId, ahora, fechaLarga, fechaCorta, proximos, edad, parseKey, toMin, DOW, DOWS,
+  doc, setDoc, updateDoc, collection, query, where, onSnapshot, writeBatch, serverTimestamp, getDocs } from './fb.js?v=20261126a';
+import { ADMINS, PLATAFORMA } from './firebase-config.js?v=20261126a';
+import { abrirRecorte } from './recorte.js?v=20261126a';
+import { cerrada, tituloDatos, TITULO_DATOS, obraLogo, reducirImagen, FRASE_DEFECTO, TAMANOS_FRASE, fraseSinRegistro, relojHtml, climaHtml, iniciarReloj, textoHorarios, textos, TIPOS, ESPECIALIDADES, esc, soloNum, nombreCorto, ocupadoId, ahora, fechaLarga, fechaCorta, proximos, edad, parseKey, toMin, DOW, DOWS,
   slotsFor, aplicarTema, deco, decoSvg, logoHtml, TEMAS, toast, sinConfig, configNueva,
   ICONOS, iconoSvg, iconoAuto, urgenciaDefecto, textoUrgencia,
-  fmtHora, conH, opcionesHora, bloqueoDe, desdeDe, hastaDe, textoPeriodo, sumarDias, uid } from './common.js?v=20261026k';
+  fmtHora, conH, opcionesHora, bloqueoDe, desdeDe, hastaDe, textoPeriodo, sumarDias, uid } from './common.js?v=20261126a';
 
 const app = document.getElementById('app');
 const S = { user: null, cargando: true, slug: null, P: null, turnos: [], pacx: {}, tab: 'agenda', dia: ahora().HOY, dar: {}, ficha: null, copia: null, sec: 'apariencia', err: '', confirmar: null, buscar: '', hor: null, blq: null, afect: null, mot: null, motSel: null };
@@ -20,6 +20,13 @@ const libre = (f, h) => !turnoEn(f, h);
 const linkPublico = () => location.href.replace(/app\/.*$/, '') + '#' + S.slug;
 const claveP = t => (t.paciente && t.paciente.dni) || ('t-' + t.id);
 
+async function cambiarCierre(fecha, hora, cerrar, msg) {
+  const H = ahora().HOY, c = {};
+  Object.entries(S.P.cerrados || {}).forEach(([k, v]) => { if (k >= H && Array.isArray(v) && v.length) c[k] = [...v]; });
+  const l = new Set(c[fecha] || []); cerrar ? l.add(hora) : l.delete(hora);
+  if (l.size) c[fecha] = [...l].sort(); else delete c[fecha];
+  await guardarP({ cerrados: c }, msg);
+}
 async function guardarP(cambios, msg) {
   try { await updateDoc(refP(), cambios); if (msg) toast(msg); }
   catch (e) {
@@ -80,18 +87,20 @@ function filaTurno(t) {
 
 const PRO = {
   agenda() {
-    const P = S.P, slots = slotsFor(P, S.dia, turnoEn, true), ocup = slots.filter(s => s.t).length, H = ahora().HOY;
+    const P = S.P, slots = slotsFor(P, S.dia, turnoEn, true), ocup = slots.filter(s => s.t && !s.c).length, cerr = slots.filter(s => s.c).length, H = ahora().HOY;
     const canc = S.turnos.filter(t => t.fecha === S.dia && t.estado === 'cancelado');
     const dias = proximos(21).filter(k => slotsFor(P, k, turnoEn, true).length || k === S.dia).slice(0, 8);
     const recs = []; pacientes().forEach(x => x.recs.forEach(r => { if (!r.hecho && r.fecha <= H) recs.push({ ...r, clave: x.clave, nombre: x.nombre }); }));
     recs.sort((a, b) => a.fecha.localeCompare(b.fecha));
     return `${recs.length ? `<div class="card recs"><h3>Recordatorios de hoy (${recs.length})</h3>${recs.map(r => `<div class="row between rec"><div class="grow"><button class="btn link" data-a="verFicha" data-k="${esc(r.clave)}">${esc(nombreCorto(r.nombre))}</button> · ${esc(r.texto)}${r.fecha < H ? `<p class="small">Desde el ${fechaCorta(r.fecha)}</p>` : ''}</div><button class="btn sm" data-a="recListo" data-k="${esc(r.clave)}" data-id="${r.id}">Listo</button></div>`).join('')}</div>` : ''}
-    <div class="card"><div class="days">${dias.map(k => { const d = parseKey(k), c = slotsFor(P, k, turnoEn, true).filter(s => s.t).length; return `<button class="chip${S.dia === k ? ' sel' : ''}" data-a="dia" data-k="${k}">${k === H ? 'Hoy' : DOWS[d.getDay()]}<b>${d.getDate()}</b><span class="small">${c ? c + ' turnos' : 'libre'}</span></button>`; }).join('')}</div>
-      <div class="stats"><div class="stat"><span class="small muted">Turnos</span><b>${ocup}</b></div><div class="stat"><span class="small muted">Libres</span><b>${slots.length - ocup}</b></div></div>
+    <div class="card"><div class="days">${dias.map(k => { const d = parseKey(k), c = slotsFor(P, k, turnoEn, true).filter(s => s.t && !s.c).length; return `<button class="chip${S.dia === k ? ' sel' : ''}" data-a="dia" data-k="${k}">${k === H ? 'Hoy' : DOWS[d.getDay()]}<b>${d.getDate()}</b><span class="small">${c ? c + ' turnos' : 'libre'}</span></button>`; }).join('')}</div>
+      <div class="stats"><div class="stat"><span class="small muted">Turnos</span><b>${ocup}</b></div><div class="stat"><span class="small muted">Libres</span><b>${slots.length - ocup - cerr}</b></div></div>
       <button class="btn pri block" data-a="irDar">+ Dar turno a mano</button></div>
     <div class="card"><h3>${esc(fechaLarga(S.dia))}</h3>
-      ${slots.length ? `<div class="list">${slots.map(s => s.t ? filaTurno(s.t) : `<div class="item"><span class="time">${fmtHora(s.hora, P)}</span><div class="grow muted small">Libre</div><button class="btn sm" data-a="darEn" data-h="${s.hora}">Dar</button></div>`).join('')}</div>` : `<p class="muted">Este día no atendés${bloqueoDe(P, S.dia) ? ' (' + esc((bloqueoDe(P, S.dia).motivo || 'día bloqueado').toLowerCase()) + ')' : ''}.</p>`}
+      ${slots.length ? `<div class="list">${slots.map(s => s.c ? `<div class="item cerrado"><span class="time">${fmtHora(s.hora, P)}</span><div class="grow small">Cerrado</div><button class="btn sm" data-a="abrirHora" data-h="${s.hora}">Abrir</button></div>` : s.t ? filaTurno(s.t) : `<div class="item"><span class="time">${fmtHora(s.hora, P)}</span><div class="grow muted small">Libre</div><button class="btn sm" data-a="darEn" data-h="${s.hora}">Dar</button><button class="btn sm danger" data-a="pregCerrar" data-h="${s.hora}">Cerrar</button></div>`).join('')}</div>` : `<p class="muted">Este día no atendés${bloqueoDe(P, S.dia) ? ' (' + esc((bloqueoDe(P, S.dia).motivo || 'día bloqueado').toLowerCase()) + ')' : ''}.</p>`}
       ${canc.length ? `<p class="small muted">Cancelados: ${canc.map(t => esc(nombreCorto(t.paciente.nombre)) + ' (' + fmtHora(t.hora, P) + ')').join(', ')}</p>` : ''}</div>
+    ${S.cerrarHora ? `<div class="modal-fondo"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="cz-t"><h3 id="cz-t">¿Cerrar el horario de las ${esc(fmtHora(S.cerrarHora, P))}?</h3><p class="small muted">${esc(fechaLarga(S.dia))} · ${esc(conH(S.cerrarHora, P))}.<br>Las familias no van a poder sacar turno en ese horario.</p><div class="grid2"><button class="btn" data-a="noCerrar">No, volver</button><button class="btn pri" data-a="cerrarHora">Sí, cerrar</button></div></div></div>` : ''}
+    ${S.deshacer ? `<div class="deshacer" role="status"><span>Horario de las ${esc(fmtHora(S.deshacer.hora, P))} cerrado</span><button data-a="deshacerCierre">Deshacer</button></div>` : ''}
     <div class="card"><h3>Tu link para los pacientes</h3><p class="wa small" style="word-break:break-all">${esc(linkPublico())}</p><button class="btn" data-a="copiarLink">Copiar link</button></div>`;
   },
 
@@ -284,6 +293,16 @@ const A = {
   atendido: async d => { try { await updateDoc(doc(db, 'profesionales', S.slug, 'turnos', d.id), { estado: 'atendido' }); } catch (e) { console.error(e); toast('No se pudo guardar.'); } },
   copiarLink: () => { const l = linkPublico(); try { navigator.clipboard.writeText(l).then(() => toast('Link copiado'), () => toast('Mantené apretado el link para copiarlo')); } catch (e) { toast('Mantené apretado el link para copiarlo'); } },
   irDar: () => { S.dar = { fecha: slotsFor(S.P, S.dia, turnoEn).some(s => !s.t) ? S.dia : null, hora: null, motivo: (S.P.motivos || [])[0] }; S.tab = 'dar'; marcar(); S.err = ''; render(); top(); },
+  pregCerrar: d => { S.cerrarHora = d.h; render(); },
+  noCerrar: () => { S.cerrarHora = null; render(); },
+  cerrarHora: async () => {
+    const hora = S.cerrarHora, fecha = S.dia; S.cerrarHora = null;
+    if (!hora || turnoEn(fecha, hora)) { toast('Ese horario ya tiene un turno.'); return render(); }
+    await cambiarCierre(fecha, hora, true);
+    S.deshacer = { fecha, hora }; clearTimeout(S.tDesh); S.tDesh = setTimeout(() => { S.deshacer = null; render(); }, 8000); render();
+  },
+  abrirHora: async d => { await cambiarCierre(S.dia, d.h, false, 'Horario abierto'); render(); },
+  deshacerCierre: async () => { const x = S.deshacer; S.deshacer = null; clearTimeout(S.tDesh); if (x) await cambiarCierre(x.fecha, x.hora, false, 'Horario abierto de nuevo'); render(); },
   darEn: d => { S.dar = { fecha: S.dia, hora: d.h, motivo: (S.P.motivos || [])[0] }; S.tab = 'dar'; marcar(); S.err = ''; render(); top(); },
   darDia: d => { borradorDar(); S.dar.fecha = d.k; S.dar.hora = null; render(); },
   darHora: d => { borradorDar(); S.dar.hora = d.h; render(); },
