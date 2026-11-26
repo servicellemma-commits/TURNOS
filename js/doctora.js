@@ -1,12 +1,12 @@
 // App de la profesional
 import { configurado, auth, db, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
-  doc, setDoc, updateDoc, collection, query, where, onSnapshot, writeBatch, serverTimestamp, getDocs } from './fb.js?v=20261126a';
-import { ADMINS, PLATAFORMA } from './firebase-config.js?v=20261126a';
-import { abrirRecorte } from './recorte.js?v=20261126a';
+  doc, setDoc, updateDoc, collection, query, where, onSnapshot, writeBatch, serverTimestamp, getDocs } from './fb.js?v=20261126b';
+import { ADMINS, PLATAFORMA } from './firebase-config.js?v=20261126b';
+import { abrirRecorte } from './recorte.js?v=20261126b';
 import { cerrada, tituloDatos, TITULO_DATOS, obraLogo, reducirImagen, FRASE_DEFECTO, TAMANOS_FRASE, fraseSinRegistro, relojHtml, climaHtml, iniciarReloj, textoHorarios, textos, TIPOS, ESPECIALIDADES, esc, soloNum, nombreCorto, ocupadoId, ahora, fechaLarga, fechaCorta, proximos, edad, parseKey, toMin, DOW, DOWS,
   slotsFor, aplicarTema, deco, decoSvg, logoHtml, TEMAS, toast, sinConfig, configNueva,
   ICONOS, iconoSvg, iconoAuto, urgenciaDefecto, textoUrgencia,
-  fmtHora, conH, opcionesHora, bloqueoDe, desdeDe, hastaDe, textoPeriodo, sumarDias, uid } from './common.js?v=20261126a';
+  fmtHora, conH, opcionesHora, bloqueoDe, desdeDe, hastaDe, textoPeriodo, sumarDias, uid } from './common.js?v=20261126b';
 
 const app = document.getElementById('app');
 const S = { user: null, cargando: true, slug: null, P: null, turnos: [], pacx: {}, tab: 'agenda', dia: ahora().HOY, dar: {}, ficha: null, copia: null, sec: 'apariencia', err: '', confirmar: null, buscar: '', hor: null, blq: null, afect: null, mot: null, motSel: null };
@@ -97,7 +97,7 @@ const PRO = {
       <div class="stats"><div class="stat"><span class="small muted">Turnos</span><b>${ocup}</b></div><div class="stat"><span class="small muted">Libres</span><b>${slots.length - ocup - cerr}</b></div></div>
       <button class="btn pri block" data-a="irDar">+ Dar turno a mano</button></div>
     <div class="card"><h3>${esc(fechaLarga(S.dia))}</h3>
-      ${slots.length ? `<div class="list">${slots.map(s => s.c ? `<div class="item cerrado"><span class="time">${fmtHora(s.hora, P)}</span><div class="grow small">Cerrado</div><button class="btn sm" data-a="abrirHora" data-h="${s.hora}">Abrir</button></div>` : s.t ? filaTurno(s.t) : `<div class="item"><span class="time">${fmtHora(s.hora, P)}</span><div class="grow muted small">Libre</div><button class="btn sm" data-a="darEn" data-h="${s.hora}">Dar</button><button class="btn sm danger" data-a="pregCerrar" data-h="${s.hora}">Cerrar</button></div>`).join('')}</div>` : `<p class="muted">Este día no atendés${bloqueoDe(P, S.dia) ? ' (' + esc((bloqueoDe(P, S.dia).motivo || 'día bloqueado').toLowerCase()) + ')' : ''}.</p>`}
+      ${slots.length ? `<div class="list">${slots.map(s => s.c ? `<div class="item cerrado"><span class="time">${fmtHora(s.hora, P)}</span><div class="grow small">Cerrado</div><button class="btn sm" data-a="abrirHora" data-h="${s.hora}">Abrir</button></div>` : s.t ? filaTurno(s.t) : `<div class="item"><span class="time">${fmtHora(s.hora, P)}</span><div class="grow muted small">Libre</div><button class="btn sm" data-a="darEn" data-h="${s.hora}">Dar</button><button class="btn sm danger cerrar-btn" data-a="pregCerrar" data-h="${s.hora}">Cerrar</button></div>`).join('')}</div>` : `<p class="muted">Este día no atendés${bloqueoDe(P, S.dia) ? ' (' + esc((bloqueoDe(P, S.dia).motivo || 'día bloqueado').toLowerCase()) + ')' : ''}.</p>`}
       ${canc.length ? `<p class="small muted">Cancelados: ${canc.map(t => esc(nombreCorto(t.paciente.nombre)) + ' (' + fmtHora(t.hora, P) + ')').join(', ')}</p>` : ''}</div>
     ${S.cerrarHora ? `<div class="modal-fondo"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="cz-t"><h3 id="cz-t">¿Cerrar el horario de las ${esc(fmtHora(S.cerrarHora, P))}?</h3><p class="small muted">${esc(fechaLarga(S.dia))} · ${esc(conH(S.cerrarHora, P))}.<br>Las familias no van a poder sacar turno en ese horario.</p><div class="grid2"><button class="btn" data-a="noCerrar">No, volver</button><button class="btn pri" data-a="cerrarHora">Sí, cerrar</button></div></div></div>` : ''}
     ${S.deshacer ? `<div class="deshacer" role="status"><span>Horario de las ${esc(fmtHora(S.deshacer.hora, P))} cerrado</span><button data-a="deshacerCierre">Deshacer</button></div>` : ''}

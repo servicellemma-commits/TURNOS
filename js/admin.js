@@ -1,8 +1,8 @@
 // Panel del administrador: dar de alta profesionales, pausarlos y llevar los cobros
 import { configurado, auth, db, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
-  doc, setDoc, updateDoc, collection, getDocs } from './fb.js?v=20261126a';
-import { ADMINS, PLATAFORMA } from './firebase-config.js?v=20261126a';
-import { esc, toast, sinConfig, configNueva, ESPECIALIDADES, ahora, parseKey, keyOf, fechaCorta } from './common.js?v=20261126a';
+  doc, setDoc, updateDoc, collection, getDocs } from './fb.js?v=20261126b';
+import { ADMINS, PLATAFORMA } from './firebase-config.js?v=20261126b';
+import { esc, toast, sinConfig, configNueva, ESPECIALIDADES, ahora, parseKey, keyOf, fechaCorta } from './common.js?v=20261126b';
 
 const app = document.getElementById('app');
 const S = { user: null, cargando: true, lista: [], err: '', abierto: null };
